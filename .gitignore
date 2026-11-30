@@ -1,8 +1,4 @@
-/.gradle/
-/.idea/
-/.kotlin/
-build/
-/out
+/build/
+.idea/
 /local/
 .DS_Store
-
