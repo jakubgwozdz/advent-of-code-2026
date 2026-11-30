@@ -22,7 +22,7 @@ fun download(uri: String, cookie: String? = null) = HttpClient.newHttpClient().s
 )
     .also { check(it.statusCode() == 200) { "Status code ${it.statusCode()} for $uri" } }
     .body()!!
-    .also { logger.info("Downloaded $uri, $") }
+    .also { logger.info("Downloaded $uri") }
 
 fun cached(path: String, invalidate: Boolean = false, block: () -> String): String {
     val file = File(path)

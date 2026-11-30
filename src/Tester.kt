@@ -14,6 +14,6 @@ internal inline fun <T> go(desc: String, expected: T? = null, op: () -> T) {
 }
 
 internal fun yearAndDayFromPackage(x: Any): Pair<Int, Int> = x.javaClass.packageName.run {
-    check(contains("ec") && contains("quest")) { "package name `$this` for $x must contain 'ec' and 'quest'" }
-    substringAfter("ec").substringBefore(".").toInt() to substringAfter("quest").substringBefore(".").toInt()
+    check(contains("aoc") && contains("day")) { "package name `$this` for $x must contain 'aoc' and 'day'" }
+    substringAfter("aoc").substringBefore(".").toInt() to substringAfter("day").substringBefore(".").toInt()
 }
