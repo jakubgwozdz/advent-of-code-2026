@@ -1,38 +1,12 @@
 package aoc2026.day1
 
 import go
-import yearAndDayFromPackage
 import provideInput
-
-val exampleA = """
-    57
-    57
-    55
-    57
-    76
-    78
-    57
-    45
-    43
-    78
-    43
-    76
-    43
-    78
-    57
-    45
-    57
-    76
-    43
-    43
-    76
-""".trimIndent()
-
+import yearAndDayFromPackage
 
 fun main() {
     val (event, day) = yearAndDayFromPackage { }
     val input = provideInput(event, day)
-    go("part1 ex", 186276) { part1(exampleA) }
     go("part 1", 687028804) { part1(input) }
     go("part 2", 312967830) { part2(input) }
 }
