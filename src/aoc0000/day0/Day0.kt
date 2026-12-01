@@ -19,9 +19,9 @@ fun main() {
 }
 
 fun part1(data: String): Any {
-    return data.length to data.lines().size
+    return data
 }
 
 fun part2(data: String): Any {
-    return data
+    return data.length to data.lines().size
 }
