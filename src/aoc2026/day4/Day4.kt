@@ -26,15 +26,17 @@ fun part1(data: String): Any = data.reader().readLines().sumOf { line -> solveLi
 
 fun part2(data: String): Any = solveLine(data.reader().readLines().joinToString(""))
 
-fun solveLine(line: String): Int {
-    var length = 0
-    loop@ while (true) {
-        length += 1
-        val chunks = line.chunked(length)
-        repeat(length) { i ->
-            val t = chunks.map { if (i < it.length) it[i] else '?' }.toSet().filter { it != '?' }
-            if (t.size > 1) continue@loop
-        }
-        return length
+fun solveLine(line: String) = (1..line.length).first { checkPeriod(line, it) }
+
+fun checkPeriod(line: String, period: Int) = (0..<period).all { checkPeriodForOffset(line, period, it) }
+
+fun checkPeriodForOffset(line: String, period: Int, offset: Int): Boolean {
+    var ch = '?'
+    var i = offset
+    while (i < line.length) {
+        if (ch == '?') ch = line[i]
+        else if (line[i] != '?' && line[i] != ch) return false
+        i += period
     }
+    return true
 }
