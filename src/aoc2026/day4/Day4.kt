@@ -19,34 +19,22 @@ fun main() {
     val input = provideInput(event, day)
     go("part 1 ex", 16) { part1(exampleA) }
     go("part 1", 7956) { part1(input) }
-    go("part 2") { part2(input) }
+    go("part 2", 1768) { part2(input) }
 }
 
-fun part1(data: String): Any {
-    return data.reader().readLines().sumOf { line -> solve1(line) }
-}
+fun part1(data: String): Any = data.reader().readLines().sumOf { line -> solveLine(line) }
 
-fun solve1(line: String): Int {
-    val usedColors = line.filter { it != '?' }.toSet()
-    if (usedColors.isEmpty()) return 1
-    if (usedColors.size == 1) return 1
-    val trimmed = line.trim('?')
-    val l = trimmed.length
-    val toDo = usedColors.map { it.toString() }.toMutableList()
-    while (true) {
-        val pattern = toDo.removeFirst()
-        if (matches(trimmed, pattern, trimmed.length)) return pattern.length
-        if (matches(trimmed, pattern, pattern.length)) toDo += usedColors.map { "$pattern$it" }
+fun part2(data: String): Any = solveLine(data.reader().readLines().joinToString(""))
+
+fun solveLine(line: String): Int {
+    var length = 0
+    loop@ while (true) {
+        length += 1
+        val chunks = line.chunked(length)
+        repeat(length) { i ->
+            val t = chunks.map { if (i < it.length) it[i] else '?' }.toSet().filter { it != '?' }
+            if (t.size > 1) continue@loop
+        }
+        return length
     }
-}
-
-fun matches(string: String, pattern: String, length: Int): Boolean {
-    repeat(length) { i ->
-        if (string[i] != '?' && string[i] != pattern[i % pattern.length]) return false
-    }
-    return true
-}
-
-fun part2(data: String): Any {
-    return solve1(data.reader().readLines().joinToString(""))
 }
