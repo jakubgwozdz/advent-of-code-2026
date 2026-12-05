@@ -20,7 +20,7 @@ fun main() {
     go("part 2", 40676585) { part2(input) }
 }
 
-typealias Op = (Int) -> Int
+typealias Button = (Int) -> Int
 
 private fun parse(data: String) = data.splitToSequence(Regex("""\s"""))
     .filter(String::isNotBlank)
@@ -37,7 +37,7 @@ private fun parse(data: String) = data.splitToSequence(Regex("""\s"""))
     }
     .toList()
 
-private fun nextGen(prev: List<Int>, ops: List<Op>, visited: MutableSet<Int>, limit: Int? = null) =
+private fun nextGen(prev: List<Int>, ops: List<Button>, visited: MutableSet<Int>, limit: Int? = null) =
     prev.flatMap { v ->
         ops.mapNotNull { op ->
             val n = op(v)
@@ -46,14 +46,14 @@ private fun nextGen(prev: List<Int>, ops: List<Op>, visited: MutableSet<Int>, li
         }
     }
 
-private fun nextGen(ops: List<Op>, found: IntArray, generation: Int): Int {
+private fun nextGen(buttons: List<Button>, found: ByteArray, generation: Byte): Int {
     var added = 0
+    val notFound = 0.toByte()
     found.indices.forEach { v ->
         if (found[v] == generation) {
-            ops.forEach { op ->
-                val n = op(v)
-                if (n < found.size && found[n] == 0) {
-                    found[n] = generation + 1
+            buttons.map { it(v) }.forEach { n ->
+                if (n < found.size && found[n] == notFound) {
+                    found[n] = (generation + 1).toByte()
                     added += n
                 }
             }
@@ -63,27 +63,28 @@ private fun nextGen(ops: List<Op>, found: IntArray, generation: Int): Int {
 }
 
 fun part1(data: String): Any {
-    val ops: List<Op> = parse(data)
-    val found = IntArray(1000) // 999 is max in three presses if all numbers are single-digit
+    val buttons: List<Button> = parse(data)
+    val found = ByteArray(1000) // 999 is max in three presses if all numbers are single-digit
     found[0] = 1
 
     var result = 0
-    (1..3).forEach { result += nextGen(ops, found, it) }
+    (1..3).forEach { result += nextGen(buttons, found, it.toByte()) }
 
     return result
 }
 
 fun part2(data: String): Any {
-    val ops: List<Op> = parse(data)
-    val found = IntArray(10000)
-    var generation = 1
+    val buttons: List<Button> = parse(data)
+    val notUsed = 0.toByte()
+    val found = ByteArray(10000) { notUsed }
+    var generation = 1.toByte()
     found[0] = generation
     var result = 0
 
     while (true) {
-        val new = nextGen(ops, found, generation)
-        if (new == 0) return result
-        result += new
+        var added = nextGen(buttons, found, generation)
+        if (added == 0) return result
+        result += added
         generation++
     }
 }
