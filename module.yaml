@@ -1,5 +1,9 @@
 product: jvm/app
 
+settings: 
+  kotlin: 
+    serialization: enabled
+
 dependencies:
   - ch.qos.logback:logback-classic:1.5.21
   - org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2
