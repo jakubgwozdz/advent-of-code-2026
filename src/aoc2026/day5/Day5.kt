@@ -3,6 +3,7 @@
 package aoc2026.day5
 
 import go
+import helpers.collections.BitArray
 import kotlinx.serialization.ExperimentalSerializationApi
 import yearAndDayFromPackage
 import provideInput
@@ -37,39 +38,39 @@ private fun parse(data: String) = data.splitToSequence(Regex("""\s"""))
     }
     .toList()
 
-private fun nextGen(buttons: List<Button>, found: ByteArray, generation: Byte): Int {
+private fun nextGen(buttons: List<Button>, found: BitArray, foundRecently: BitArray): Int {
     var added = 0
-    val notFound = 0.toByte()
-    found.indices.forEach { v ->
-        if (found[v] == generation) {
+    val foundNow = BitArray(found.size)
+    repeat(found.size) { v ->
+        if (foundRecently[v]) {
             buttons.map { it(v) }.forEach { n ->
-                if (n < found.size && found[n] == notFound) {
-                    found[n] = (generation + 1).toByte()
+                if (n < found.size && !found[n]) {
+                    found[n] = true
+                    foundNow[n] = true
                     added += n
                 }
             }
         }
     }
+    foundNow.copyInto(foundRecently)
     return added
 }
 
 fun part1(data: String): Any {
     val buttons: List<Button> = parse(data)
-    val found = ByteArray(1000) // 999 is max in three presses if all numbers are single-digit
-    var generation = 1.toByte()
-    found[0] = generation
+    val found = BitArray(1000) // 999 is max in three presses if all numbers are single-digit
+    val foundRecently = BitArray(found.size).also { it[0] = true }
     var result = 0
-    while (generation <= 3) result += nextGen(buttons, found, generation++)
+    repeat(3) { result += nextGen(buttons, found, foundRecently) }
     return result
 }
 
 fun part2(data: String): Any {
     val buttons: List<Button> = parse(data)
-    val found = ByteArray(10000)
-    var generation = 1.toByte()
-    found[0] = generation
+    val found = BitArray(10000)
+    val foundRecently = BitArray(found.size).also { it[0] = true }
     var result = 0
     var done = false
-    while (!done) result += nextGen(buttons, found, generation++).also { if (it == 0) done = true }
+    while (!done) result += nextGen(buttons, found, foundRecently).also { if (it == 0) done = true }
     return result
 }
