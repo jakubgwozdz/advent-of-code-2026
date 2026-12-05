@@ -15,29 +15,29 @@ val exampleA = """
 fun main() {
     val (event, day) = yearAndDayFromPackage { }
     val input = provideInput(event, day)
-//    go("part 1 ex", 4268) { part1(exampleA) }
+    go("part 1 ex", 4268) { part1(exampleA) }
     go("part 1", 23672) { part1(input) }
     go("part 2", 40676585) { part2(input) }
 }
 
-typealias Op = (Long) -> Long
+typealias Op = (Int) -> Int
 
 private fun parse(data: String) = data.splitToSequence(Regex("""\s"""))
     .filter(String::isNotBlank)
     .map { s ->
         when {
-            s.length == 3 -> { v: Long -> v * 10 + s[1].digitToInt() }
-            s[1] == '*' -> { v: Long -> v * s[2].digitToInt() }
-            s[1] == '/' -> { v: Long -> v / s[2].digitToInt() }
-            s.substring(2..3) == "->" -> { v: Long -> v.toString().replace(s[1], s[4]).toLong() }
-            s == "[bksp]" -> { v: Long -> v / 10 }
-            s == "[oct]" -> { v: Long -> v.toString(8).toLong() }
+            s.length == 3 -> { v: Int -> v * 10 + s[1].digitToInt() }
+            s[1] == '*' -> { v: Int -> v * s[2].digitToInt() }
+            s[1] == '/' -> { v: Int -> v / s[2].digitToInt() }
+            s.substring(2..3) == "->" -> { v: Int -> v.toString().replace(s[1], s[4]).toInt() }
+            s == "[bksp]" -> { v: Int -> v / 10 }
+            s == "[oct]" -> { v: Int -> v.toString(8).toInt() }
             else -> error("Invalid op: $s")
         }
     }
     .toList()
 
-private fun tryAll(prev: List<Long>, ops: List<Op>, visited: MutableSet<Long>, limit: Long? = null) =
+private fun nextGen(prev: List<Int>, ops: List<Op>, visited: MutableSet<Int>, limit: Int? = null) =
     prev.flatMap { v ->
         ops.mapNotNull { op ->
             val n = op(v)
@@ -45,28 +45,45 @@ private fun tryAll(prev: List<Long>, ops: List<Op>, visited: MutableSet<Long>, l
             else null
         }
     }
-        .also {println(it.size to visited.size) }
+
+private fun nextGen(ops: List<Op>, found: IntArray, generation: Int): Int {
+    var added = 0
+    found.indices.forEach { v ->
+        if (found[v] == generation) {
+            ops.forEach { op ->
+                val n = op(v)
+                if (n < found.size && found[n] == 0) {
+                    found[n] = generation + 1
+                    added += n
+                }
+            }
+        }
+    }
+    return added
+}
 
 fun part1(data: String): Any {
     val ops: List<Op> = parse(data)
-    val visited = mutableSetOf(0L)
+    val found = IntArray(1000) // 999 is max in three presses if all numbers are single-digit
+    found[0] = 1
 
-    var l = listOf(0L)
-    repeat(3) {
-        l = tryAll(l, ops, visited)
-    }
+    var result = 0
+    (1..3).forEach { result += nextGen(ops, found, it) }
 
-    return visited.sum()
+    return result
 }
 
 fun part2(data: String): Any {
     val ops: List<Op> = parse(data)
-    val visited = mutableSetOf(0L)
+    val found = IntArray(10000)
+    var generation = 1
+    found[0] = generation
+    var result = 0
 
-    var l = listOf(0L)
-    while (l.isNotEmpty()) {
-        l = tryAll(l, ops, visited, 10000)
+    while (true) {
+        val new = nextGen(ops, found, generation)
+        if (new == 0) return result
+        result += new
+        generation++
     }
-
-    return visited.sum()
 }
