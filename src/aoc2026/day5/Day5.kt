@@ -37,15 +37,6 @@ private fun parse(data: String) = data.splitToSequence(Regex("""\s"""))
     }
     .toList()
 
-private fun nextGen(prev: List<Int>, ops: List<Button>, visited: MutableSet<Int>, limit: Int? = null) =
-    prev.flatMap { v ->
-        ops.mapNotNull { op ->
-            val n = op(v)
-            if (n !in visited && (limit == null || n < limit)) n.also { visited += n }
-            else null
-        }
-    }
-
 private fun nextGen(buttons: List<Button>, found: ByteArray, generation: Byte): Int {
     var added = 0
     val notFound = 0.toByte()
@@ -65,26 +56,20 @@ private fun nextGen(buttons: List<Button>, found: ByteArray, generation: Byte): 
 fun part1(data: String): Any {
     val buttons: List<Button> = parse(data)
     val found = ByteArray(1000) // 999 is max in three presses if all numbers are single-digit
-    found[0] = 1
-
+    var generation = 1.toByte()
+    found[0] = generation
     var result = 0
-    (1..3).forEach { result += nextGen(buttons, found, it.toByte()) }
-
+    while (generation <= 3) result += nextGen(buttons, found, generation++)
     return result
 }
 
 fun part2(data: String): Any {
     val buttons: List<Button> = parse(data)
-    val notUsed = 0.toByte()
-    val found = ByteArray(10000) { notUsed }
+    val found = ByteArray(10000)
     var generation = 1.toByte()
     found[0] = generation
     var result = 0
-
-    while (true) {
-        var added = nextGen(buttons, found, generation)
-        if (added == 0) return result
-        result += added
-        generation++
-    }
+    var done = false
+    while (!done) result += nextGen(buttons, found, generation++).also { if (it == 0) done = true }
+    return result
 }
