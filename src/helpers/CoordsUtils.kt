@@ -69,3 +69,5 @@ fun Pos.move(dir: Direction, dist: Int = 1): Pos {
 
 fun Pos.manhattanDistance(other: Pos) = abs(row - other.row) + abs(col - other.col)
 
+operator fun Pos.minus(other: Pos) = Pos(row - other.row, col - other.col)
+operator fun Pos.plus(other: Pos) = Pos(row + other.row, col + other.col)

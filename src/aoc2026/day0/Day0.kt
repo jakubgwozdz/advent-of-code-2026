@@ -19,6 +19,7 @@ fun main() {
 }
 
 fun part1(data: String): Any {
+    debug { "length ${data.length} in ${data.lines().size} lines" }
     return data
 }
 
