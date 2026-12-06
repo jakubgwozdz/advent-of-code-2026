@@ -7,7 +7,7 @@ import yearAndDayFromPackage
 import provideInput
 import kotlin.math.min
 
-val exampleA = """
+const val exampleA = """
     #####
     #####
     #####
@@ -15,7 +15,7 @@ val exampleA = """
     #####
 """.trimIndent()
 
-val exampleB = """
+const val exampleB = """
     #.###
     .##.#
     ##.##
@@ -24,7 +24,7 @@ val exampleB = """
 """.trimIndent()
 
 fun main() {
-    val (event, day) = yearAndDayFromPackage { }
+    val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
     go("part 1 ex", 30) { part1(exampleA) }
     go("part 1") { part1(input) }

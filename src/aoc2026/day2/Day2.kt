@@ -1,12 +1,11 @@
 package aoc2026.day2
 
-import debug
 import go
-import yearAndDayFromPackage
 import provideInput
+import yearAndDayFromPackage
 
 fun main() {
-    val (event, day) = yearAndDayFromPackage { }
+    val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
     go("part1 ex", 16) { part1("obbvb") }
     go("part 1", 3527) { part1(input) }

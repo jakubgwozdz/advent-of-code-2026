@@ -1,20 +1,17 @@
-@file:OptIn(ExperimentalSerializationApi::class)
-
 package aoc2026.day5
 
 import go
 import helpers.collections.BitArray
-import kotlinx.serialization.ExperimentalSerializationApi
-import yearAndDayFromPackage
 import provideInput
+import yearAndDayFromPackage
 
-val exampleA = """
+const val exampleA = """
     [9] [*9] [/2] [1->9] [oct] [bksp]
 """.trimIndent()
 
 
 fun main() {
-    val (event, day) = yearAndDayFromPackage { }
+    val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
     go("part 1 ex", 4268) { part1(exampleA) }
     go("part 1", 23672) { part1(input) }

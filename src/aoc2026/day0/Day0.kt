@@ -5,13 +5,13 @@ import go
 import yearAndDayFromPackage
 import provideInput
 
-val exampleA = """
+const val exampleA = """
     
 """.trimIndent()
 
 
 fun main() {
-    val (event, day) = yearAndDayFromPackage { }
+    val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
     go("part 1 ex", exampleA) { part1(exampleA) }
     go("part 1") { part1(input) }

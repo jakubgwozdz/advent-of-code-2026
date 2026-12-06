@@ -4,7 +4,7 @@ import go
 import yearAndDayFromPackage
 import provideInput
 
-val exampleA = """
+const val exampleA = """
     rgbrgbrgbr
     ?rv
     o??v???y
@@ -15,7 +15,7 @@ val exampleA = """
 
 
 fun main() {
-    val (event, day) = yearAndDayFromPackage { }
+    val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
     go("part 1 ex", 16) { part1(exampleA) }
     go("part 1", 7956) { part1(input) }

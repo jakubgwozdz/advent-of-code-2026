@@ -1,8 +1,9 @@
 product: jvm/app
 
-settings: 
-  kotlin: 
+settings:
+  kotlin:
     serialization: enabled
+    version: 2.5.0
 
 dependencies:
   - ch.qos.logback:logback-classic:1.5.21

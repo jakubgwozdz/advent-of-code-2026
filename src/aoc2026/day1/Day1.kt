@@ -5,7 +5,7 @@ import provideInput
 import yearAndDayFromPackage
 
 fun main() {
-    val (event, day) = yearAndDayFromPackage { }
+    val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
     go("part 1", 687028804) { part1(input) }
     go("part 1 O(n)", 687028804) { part1superfast(input) }
