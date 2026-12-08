@@ -1,7 +1,6 @@
 package aoc2026.day8
 
 import go
-import logged
 import provideInput
 import yearAndDayFromPackage
 
@@ -21,41 +20,41 @@ fun main() {
 }
 
 fun part1(data: String): Any {
-    val [seed, startStr, lengthStr] = data.reader().readLines().map { it.substringAfter(": ") }.logged("parsed")
+    val [seed, startStr, lengthStr] = data.reader().readLines().map { it.substringAfter(": ") }
     return solve(seed, startStr.toLong(), lengthStr.toInt())
 }
 
 fun part2(data: String): Any {
-    val [seed, startStr, lengthStr] = data.reader().readLines().map { it.substringAfter(": ") }.logged("parsed")
+    val [seed, startStr, lengthStr] = data.reader().readLines().map { it.substringAfter(": ") }
     return solve(seed, startStr.toLong() + 100000000000000, lengthStr.toInt())
 }
 
-// extremely inefficient
 private fun solve(seed: String, start: Long, length: Int) = buildString {
-    val sections = buildSections(seed, start, length)
     repeat(length) { i -> // 1-based
-        val o = findIndex(start + i, sections)
-        append(seed[o - 1])
+        val shortIndex = shortenIndex(start + i, seed.length)
+        append(seed[shortIndex - 1])
     }
 }
 
-private fun buildSections(seed: String, start: Long, length: Int) = buildList {
-    var p = seed.length.toLong()
-    var i = 0L
-    while (p <= start + length) {
-        i++
-        p += i
-        add(p)
+private fun findSection(elem: Long): Long {
+    val op = { i: Long -> (i + 1) * i / 2 }
+    var l = -1L
+    var r = 1L
+    while (op(r) < elem) r = r shl 1 // quick find upper bound
+    while (l < r - 1) {
+        val mid = (l + r) / 2
+        if (op(mid) < elem) l = mid else r = mid
     }
+    return r
 }
 
-private fun findIndex(o: Long, sections: List<Long>): Int {
-    if (o < sections.first()) return o.toInt()
-    val index = sections.binarySearch(o)
-    val src = if (index >= 0) index + 1L else {
-        val i1 = -index - 1
-        val o1 = sections[i1]
-        o1 - o + i1 + 1
+// 1-based index
+private fun shortenIndex(offset: Long, seedLength: Int): Int {
+    var o0 = offset
+    while (o0 > seedLength) {
+        val o1 = o0 - seedLength
+        val i = findSection(o1)
+        o0 = (i + 1) * i / 2 - o1 + i
     }
-    return findIndex(src, sections)
+    return o0.toInt()
 }
