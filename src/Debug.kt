@@ -1,6 +1,7 @@
 import org.slf4j.LoggerFactory
-import java.time.Duration
-import java.time.Instant
+import kotlin.time.Clock
+import kotlin.time.Duration
+import kotlin.time.Instant
 import kotlin.time.TimedValue
 
 private val logger = LoggerFactory.getLogger("Debug")
@@ -14,10 +15,10 @@ fun debug(msg: Any?, desc: String? = null) = msg.toString().let {
 fun debug(delay: Duration? = null, op: () -> Any) {
     val key = op.javaClass.toString()
     if (delay != null) {
-        val now = Instant.now()
+        val now = Clock.System.now()
         val last = delays[key]
         if (last != null) {
-            val elapsed = Duration.between(last, now)
+            val elapsed = now - last
             if (elapsed < delay) return
         }
         delays[key] = now
