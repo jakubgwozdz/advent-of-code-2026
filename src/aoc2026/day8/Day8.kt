@@ -45,23 +45,17 @@ private fun buildSections(seed: String, start: Long, length: Int) = buildList {
     while (p <= start + length) {
         i++
         p += i
-        add(p )
+        add(p)
     }
 }
 
 private fun findIndex(o: Long, sections: List<Long>): Int {
     if (o < sections.first()) return o.toInt()
-    val index = sections.binarySearch { o1 ->
-        when {
-            o1 < o -> -1
-            o1 > o -> 1
-            else -> 0
-        }
-    }
+    val index = sections.binarySearch(o)
     val src = if (index >= 0) index + 1L else {
         val i1 = -index - 1
         val o1 = sections[i1]
-        o1 - o + i1 +1
+        o1 - o + i1 + 1
     }
     return findIndex(src, sections)
 }
