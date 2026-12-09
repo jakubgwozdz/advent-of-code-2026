@@ -30,6 +30,35 @@ fun main() {
     go("part 2") { part2(input) }
 }
 
+fun Char?.goN() = when (this) {
+    '.' -> null
+    'L', 'J', '|' -> true
+    else -> false
+}
+
+fun Char?.goS() = when (this) {
+    '.' -> null
+    '7', 'F', '|' -> true
+    else -> false
+}
+
+fun Char?.goW() = when (this) {
+    '.' -> null
+    '7', 'J', '-' -> true
+    else -> false
+}
+
+fun Char?.goE() = when (this) {
+    '.' -> null
+    'L', 'F', '-' -> true
+    else -> false
+}
+
+//class Board(data: String) {
+//    val board = data.reader().readLines().map { it.toCharArray() }.toTypedArray()
+//    fun score() =
+//}
+//
 fun part1(data: String): Any {
     val board = data.reader().readLines().map { it.toMutableList() }
     var done = false
@@ -39,41 +68,22 @@ fun part1(data: String): Any {
             line.forEachIndexed { c, ch ->
                 if (ch == '.') {
                     val pos = Pos(r, c)
-                    val above = when (board[pos.n()]) {
-                        '.' -> null
-                        '7', 'F', '|' -> true
-                        else -> false
-                    }
-                    val below = when (board[pos.s()]) {
-                        '.' -> null
-                        'L', 'J', '|' -> true
-                        else -> false
-                    }
-                    val left = when (board[pos.w()]) {
-                        '.' -> null
-                        'L', 'F', '-' -> true
-                        else -> false
-                    }
-                    val right = when (board[pos.e()]) {
-                        '.' -> null
-                        '7', 'J', '-' -> true
-                        else -> false
-                    }
-                    val new = when {
-                        above == false && left == false -> 'F'
-                        above == false && right == false -> '7'
-                        below == false && left == false -> 'L'
-                        below == false && right == false -> 'J'
-                        above == false && below == false -> '-'
-                        right == false && left == false -> '|'
-                        above == true && left == true -> 'J'
-                        above == true && right == true -> 'L'
-                        below == true && left == true -> '7'
-                        below == true && right == true -> 'F'
-                        above == true && below == true -> '|'
-                        right == true && left == true -> '-'
-                        else -> null
-                    }
+                    val goN = board[pos.n()].goS()
+                    val goS = board[pos.s()].goN()
+                    val goW = board[pos.w()].goE()
+                    val goE = board[pos.e()].goW()
+                    val possible = mutableSetOf('F', '7', 'J', 'L', '-', '|')
+                    if (goN == false) possible.removeIf { it.goN() == true }
+                    else if (goN == true) possible.removeIf { it.goN() == false }
+                    if (goS == false) possible.removeIf { it.goS() == true }
+                    else if (goS == true) possible.removeIf { it.goS() == false }
+                    if (goW == false) possible.removeIf { it.goW() == true }
+                    else if (goW == true) possible.removeIf { it.goW() == false }
+                    if (goE == false) possible.removeIf { it.goE() == true }
+                    else if (goE == true) possible.removeIf { it.goE() == false }
+
+                    if (possible.isEmpty()) error("invalid")
+                    val new = possible.singleOrNull()
                     if (new != null) {
                         board[pos] = new
                         done = false
@@ -94,7 +104,7 @@ fun part1(data: String): Any {
                 'J' -> 13
                 else -> 0
             }
-            val factor = 1 + r + c*1000
+            val factor = 1 + r + c * 1000
             cost += base * factor
         }
     }
