@@ -173,12 +173,72 @@ class Board(
         return Board(board1, segments1)
     }
 
-    private fun possible(pos: Pos): MutableSet<Char> {
-        val possible = mutableSetOf('F', '7', 'J', 'L', '-', '|')
+
+    class Possible(
+        var ne: Boolean = true,
+        var se: Boolean = true,
+        var nw: Boolean = true,
+        var sw: Boolean = true,
+        var ns: Boolean = true,
+        var we: Boolean = true,
+    ) {
+        fun removeDirOpen(d: Direction) = when (d) {
+            Direction.N -> {
+                ne = false; nw = false; ns = false
+            }
+            Direction.E -> {
+                ne = false; se = false; we = false
+            }
+            Direction.S -> {
+                se = false; sw = false; ns = false
+            }
+            Direction.W -> {
+                nw = false; sw = false; we = false
+            }
+        }
+
+        fun removeDirClosed(d: Direction) = when (d) {
+            Direction.N -> {
+                se = false; sw = false; we = false
+            }
+            Direction.E -> {
+                nw = false; sw = false; ns = false
+            }
+            Direction.S -> {
+                ne = false; nw = false; we = false
+            }
+            Direction.W -> {
+                ne = false; se = false; ns = false
+            }
+        }
+
+        fun isEmpty(): Boolean = !nw && !sw && !ne && !se && !ns && !we
+        fun singleOrNull() = when {
+            nw && !sw && !ne && !se && !ns && !we -> 'J'
+            !nw && sw && !ne && !se && !ns && !we -> '7'
+            !nw && !sw && ne && !se && !ns && !we -> 'L'
+            !nw && !sw && !ne && se && !ns && !we -> 'F'
+            !nw && !sw && !ne && !se && ns && !we -> '|'
+            !nw && !sw && !ne && !se && !ns && we -> '-'
+            else -> null
+        }
+
+        fun<R> map(transform: (Char) -> R): List<R> = buildList {
+            if (nw) add(transform('J'))
+            if (sw) add(transform('7'))
+            if (ne) add(transform('L'))
+            if (se) add(transform('F'))
+            if (ns) add(transform('|'))
+            if (we) add(transform('-'))
+        }
+    }
+
+    private fun possible(pos: Pos): Possible {
+        val possible = Possible()
         Direction.entries.forEach { d ->
             val go = this[pos.move(d)].go(d.opposite())
-            if (go == false) possible.removeIf { it.go(d) == true }
-            else if (go == true) possible.removeIf { it.go(d) == false }
+            if (go == false) possible.removeDirOpen(d)
+            else if (go == true) possible.removeDirClosed(d)
         }
         return possible
     }
