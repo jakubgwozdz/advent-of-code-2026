@@ -25,71 +25,58 @@ fun main() {
     go("part 1 ex", 290521) { part1(exampleA) }
     go("part 1", 7963537566) { part1(input) }
     go("part 2 ex", 662985) { part2(exampleA) }
-    go("part 2") { part2(input) }
+    go("part 2", 8696103807) { part2(input) }
 }
 
-fun Char?.go(d: Direction) = when (d) {
-    Direction.N -> goN()
-    Direction.E -> goE()
-    Direction.S -> goS()
-    Direction.W -> goW()
-}
-
-fun Char?.goN() = when (this) {
+fun Char?.go(d: Direction) = when (this) {
+    null -> false
     '.' -> null
-    'L', 'J', '|' -> true
-    else -> false
-}
-
-fun Char?.goS() = when (this) {
-    '.' -> null
-    '7', 'F', '|' -> true
-    else -> false
-}
-
-fun Char?.goW() = when (this) {
-    '.' -> null
-    '7', 'J', '-' -> true
-    else -> false
-}
-
-fun Char?.goE() = when (this) {
-    '.' -> null
-    'L', 'F', '-' -> true
+    in "LJ|" if (d == Direction.N) -> true
+    in "LF-" if (d == Direction.E) -> true
+    in "7F|" if (d == Direction.S) -> true
+    in "7J-" if (d == Direction.W) -> true
     else -> false
 }
 
 class Segment(val pieces: MutableList<Pos>, var dirStart: Direction, var dirEnd: Direction) {
-
+    override fun toString(): String = "${dirStart}-(${pieces.size} pcs)->${dirEnd}"
 }
 
 fun parse(data: String): Board {
     val board = data.reader().readLines().map { it.toCharArray() }.toTypedArray()
-    val visited = mutableMapOf<Pos, Segment>()
-    return Board(board, Pos(0, 0))
+    val segments = mutableListOf<Segment>()
+    board.forEachIndexed { r, row ->
+        row.forEachIndexed { c, ch ->
+            val pos = Pos(r, c)
+            makeSegment(pos, ch)?.let { segments += it }
+        }
+    }
+    return Board(board, segments)
+}
+
+private fun makeSegment(p: Pos, ch: Char): Segment? = when (ch) {
+    'F' -> Segment(mutableListOf(p), Direction.S, Direction.E)
+    'L' -> Segment(mutableListOf(p), Direction.N, Direction.E)
+    '7' -> Segment(mutableListOf(p), Direction.S, Direction.W)
+    'J' -> Segment(mutableListOf(p), Direction.N, Direction.W)
+    '|' -> Segment(mutableListOf(p), Direction.N, Direction.S)
+    '-' -> Segment(mutableListOf(p), Direction.E, Direction.W)
+    else -> null
 }
 
 class Board(
     private val board: Array<CharArray>,
-    private val splitOn: Pos,
-//            private val segments: MutableList<MutableList<Pos>>
+    private val segments: MutableList<Segment>,
 ) {
 
-    val totalSize: Int
-
-
-    init {
-        check(board[splitOn.row][splitOn.col] != '#') // for loops detection
-        totalSize = board.sumOf { row ->
-            row.count { it != '#' }
-        }
+    operator fun get(p: Pos) = board.getOrNull(p.row)?.getOrNull(p.col)
+    operator fun set(p: Pos, ch: Char) {
+        board.getOrNull(p.row)?.takeIf { p.col in it.indices }?.set(p.col, ch)
+        segments += makeSegment(p, ch)!!
     }
 
-    operator fun get(p: Pos) = board.getOrNull(p.row)?.getOrNull(p.col)
-    operator fun set(p: Pos, ch: Char) = board.getOrNull(p.row)?.takeIf { p.col in it.indices }?.set(p.col, ch)
-
-    // true - finished, false - not finished, null - illegal
-    fun solve(): Boolean? {
+    // true - legal, false - illegal
+    fun fillObvious(): Boolean {
         var done = false
         while (!done) {
             done = true
@@ -98,8 +85,7 @@ class Board(
                     if (ch == '.') {
                         val pos = Pos(r, c)
                         val possible = possible(pos)
-
-                        if (possible.isEmpty()) return null
+                        if (possible.isEmpty()) return false
                         val new = possible.singleOrNull()
                         if (new != null) {
                             this[pos] = new
@@ -109,19 +95,60 @@ class Board(
                 }
             }
         }
-        // smaller loops detection
-        val loop = mutableSetOf(splitOn)
-        val toCheck = mutableListOf(splitOn)
-        while (toCheck.isNotEmpty()) {
-            val pos = toCheck.removeFirst()
-            val ch = this[pos]
-            if (ch == '.') return false
-            Direction.entries.forEach { d->
-                if (ch.go(d) == true) pos.move(d).takeIf { it !in loop }?.let { loop += it; toCheck += it }
+        return true
+    }
+
+    fun compact() {
+        var done = false
+        while (!done) {
+            done = true
+            segments.forEachIndexed { i, s1 ->
+                if (s1.pieces.isNotEmpty()) segments.asSequence().drop(i + 1).filter { it.pieces.isNotEmpty() }
+                    .forEach { s2 ->
+                        if (s1.pieces.last().move(s1.dirEnd) == s2.pieces.first() &&
+                            s1.pieces.last() == s2.pieces.first().move(s2.dirStart)
+                        ) {
+                            s1.pieces.addAll(s2.pieces)
+                            s1.dirEnd = s2.dirEnd
+                            s2.pieces.clear()
+                            done = false
+                        } else if (s1.pieces.last().move(s1.dirEnd) == s2.pieces.last() &&
+                            s1.pieces.last() == s2.pieces.last().move(s2.dirEnd)
+                        ) {
+                            s1.pieces.addAll(s2.pieces.reversed())
+                            s1.dirEnd = s2.dirStart
+                            s2.pieces.clear()
+                            done = false
+                        } else if (s1.pieces.first().move(s1.dirStart) == s2.pieces.last() &&
+                            s1.pieces.first() == s2.pieces.last().move(s2.dirEnd)
+                        ) {
+                            s1.pieces.addAll(0, s2.pieces)
+                            s1.dirStart = s2.dirStart
+                            s2.pieces.clear()
+                            done = false
+                        } else if (s1.pieces.first().move(s1.dirStart) == s2.pieces.first() &&
+                            s1.pieces.first() == s2.pieces.first().move(s2.dirStart)
+                        ) {
+                            s1.pieces.addAll(0, s2.pieces.reversed())
+                            s1.dirStart = s2.dirEnd
+                            s2.pieces.clear()
+                            done = false
+                        }
+                    }
             }
+            segments.removeIf { it.pieces.isEmpty() }
         }
-        return if (loop.size == totalSize) true else null
-//        return board.none { '.' in it }
+    }
+
+
+    // true - finished, false - not finished, null - illegal
+    fun fillObvious1(): Boolean? {
+        if (!fillObvious()) return null
+        compact()
+
+        if (segments.size == 1 && board.none { '.' in it }) return true
+        if (segments.any { it.pieces.last().move(it.dirEnd) == it.pieces.first() }) return null
+        return false
     }
 
     fun splitOnFirstUnknown(): List<Board> {
@@ -130,9 +157,14 @@ class Board(
             row.indices.firstNotNullOfOrNull { c -> if (board[r][c] == '.') Pos(r, c) else null }
         }
         return possible(pos)
-//            .logged("Possible splits on $pos")
-            .map { ch -> Board(Array(board.size) { board[it].clone() }, pos).also { it[pos] = ch } }
-            .filter { it.solve() != null }
+            .map { ch -> clone().also { it[pos] = ch } }
+            .filter { it.fillObvious1() != null }
+    }
+
+    private fun clone(): Board {
+        val board1 = Array(board.size) { board[it].clone() }
+        val segments1 = segments.map { Segment(it.pieces.toMutableList(), it.dirStart, it.dirEnd) }.toMutableList()
+        return Board(board1, segments1)
     }
 
     private fun possible(pos: Pos): MutableSet<Char> {
@@ -174,23 +206,20 @@ class Board(
 
 fun part1(data: String): Any {
     val board = parse(data)
-    board.solve()
+    board.fillObvious()
     return board.score()
 }
 
 fun part2(data: String): Any {
     val toGo = mutableListOf(parse(data))
-    var minimum = Long.MAX_VALUE
     while (toGo.isNotEmpty()) {
         val board = toGo.removeFirst()
-        val done = board.solve()
-        if (done == true) minimum = minimum.coerceAtMost(board.score())
-            .also {
-                println("got $it for")
-                println(board)
-                println()
-            }
+        val done = board.fillObvious1()
+        if (done == true) {
+            println(board)
+            return board.score()
+        }
         if (done == false) toGo += board.splitOnFirstUnknown()
     }
-    return minimum
+    error("solution not found")
 }
