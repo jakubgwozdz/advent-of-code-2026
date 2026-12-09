@@ -18,7 +18,6 @@ const val exampleA = """
     ...#..
 """.trimIndent()
 
-
 fun main() {
     val [event, day] = yearAndDayFromPackage { }
     val input = provideInput(event, day)
@@ -27,6 +26,8 @@ fun main() {
     go("part 2 ex", 662985) { part2(exampleA) }
     go("part 2", 8696103807) { part2(input) }
 }
+
+// OVERCOMPLICATED BUT IT TOOK ME TOO LONG ALREADY TO SOLVE IT
 
 fun Char?.go(d: Direction) = when (this) {
     null -> false
@@ -39,6 +40,11 @@ fun Char?.go(d: Direction) = when (this) {
 }
 
 class Segment(val pieces: MutableList<Pos>, var dirStart: Direction, var dirEnd: Direction) {
+    fun first() = pieces.first()
+    fun last() = pieces.last()
+    fun before() = first().move(dirStart)
+    fun after() = last().move(dirEnd)
+
     override fun toString(): String = "${dirStart}-(${pieces.size} pcs)->${dirEnd}"
 }
 
@@ -99,53 +105,46 @@ class Board(
     }
 
     fun compact() {
-        var done = false
-        while (!done) {
-            done = true
-            segments.forEachIndexed { i, s1 ->
-                if (s1.pieces.isNotEmpty()) segments.asSequence().drop(i + 1).filter { it.pieces.isNotEmpty() }
-                    .forEach { s2 ->
-                        if (s1.pieces.last().move(s1.dirEnd) == s2.pieces.first() &&
-                            s1.pieces.last() == s2.pieces.first().move(s2.dirStart)
-                        ) {
-                            s1.pieces.addAll(s2.pieces)
-                            s1.dirEnd = s2.dirEnd
-                            s2.pieces.clear()
-                            done = false
-                        } else if (s1.pieces.last().move(s1.dirEnd) == s2.pieces.last() &&
-                            s1.pieces.last() == s2.pieces.last().move(s2.dirEnd)
-                        ) {
-                            s1.pieces.addAll(s2.pieces.reversed())
-                            s1.dirEnd = s2.dirStart
-                            s2.pieces.clear()
-                            done = false
-                        } else if (s1.pieces.first().move(s1.dirStart) == s2.pieces.last() &&
-                            s1.pieces.first() == s2.pieces.last().move(s2.dirEnd)
-                        ) {
-                            s1.pieces.addAll(0, s2.pieces)
-                            s1.dirStart = s2.dirStart
-                            s2.pieces.clear()
-                            done = false
-                        } else if (s1.pieces.first().move(s1.dirStart) == s2.pieces.first() &&
-                            s1.pieces.first() == s2.pieces.first().move(s2.dirStart)
-                        ) {
-                            s1.pieces.addAll(0, s2.pieces.reversed())
-                            s1.dirStart = s2.dirEnd
-                            s2.pieces.clear()
-                            done = false
-                        }
-                    }
-            }
-            segments.removeIf { it.pieces.isEmpty() }
+        val ends = mutableMapOf<Pos, Segment>()
+        val toGo = segments.toMutableList()
+        fun Segment.merge(s1: Segment) {
+            if (s1.pieces.isEmpty() || s1 == this) return
+            ends.remove(s1.first())
+            ends.remove(s1.last())
+            if (after() == s1.first() && last() == s1.before()) {
+                pieces.addAll(s1.pieces)
+                dirEnd = s1.dirEnd
+            } else if (after() == s1.last() && last() == s1.after()) {
+                pieces.addAll(s1.pieces.reversed())
+                dirEnd = s1.dirStart
+            } else if (before() == s1.last() && first() == s1.after()) {
+                pieces.addAll(0, s1.pieces)
+                dirStart = s1.dirStart
+            } else if (before() == s1.first() && first() == s1.before()) {
+                pieces.addAll(0, s1.pieces.reversed())
+                dirStart = s1.dirEnd
+            } else error("${this} vs $s1")
+            s1.pieces.clear()
+            toGo += this
         }
+        while (toGo.isNotEmpty()) {
+            val s0 = toGo.removeFirst()
+            if (s0.pieces.isEmpty()) continue
+            val sA = ends[s0.before()]
+            val sB = ends[s0.after()]
+            sA?.let(s0::merge)
+            sB?.let(s0::merge)
+            ends[s0.first()] = s0
+            ends[s0.last()] = s0
+        }
+        segments.removeIf { it.pieces.isEmpty() }
     }
 
 
     // true - finished, false - not finished, null - illegal
-    fun fillObvious1(): Boolean? {
+    fun fillAndCheckIfValid(): Boolean? {
         if (!fillObvious()) return null
         compact()
-
         if (segments.size == 1 && board.none { '.' in it }) return true
         if (segments.any { it.pieces.last().move(it.dirEnd) == it.pieces.first() }) return null
         return false
@@ -158,7 +157,14 @@ class Board(
         }
         return possible(pos)
             .map { ch -> clone().also { it[pos] = ch } }
-            .filter { it.fillObvious1() != null }
+            .filter { it.fillAndCheckIfValid() != null }
+    }
+
+    fun splitOnFirstPathEnd(): List<Board> {
+        val pos = segments.first().after()
+        return possible(pos)
+            .map { ch -> clone().also { it[pos] = ch } }
+            .filter { it.fillAndCheckIfValid() != null }
     }
 
     private fun clone(): Board {
@@ -198,9 +204,7 @@ class Board(
     }
 
     override fun toString(): String = buildString {
-        board.forEachIndexed { r, line ->
-            appendLine(line.joinToString(""))
-        }
+        board.forEachIndexed { r, line -> appendLine(line.joinToString("")) }
     }
 }
 
@@ -214,11 +218,12 @@ fun part2(data: String): Any {
     val toGo = mutableListOf(parse(data))
     while (toGo.isNotEmpty()) {
         val board = toGo.removeFirst()
-        val done = board.fillObvious1()
+        val done = board.fillAndCheckIfValid()
         if (done == true) {
             println(board)
             return board.score()
         }
+//        if (done == false) toGo += board.splitOnFirstPathEnd() // same in a loop
         if (done == false) toGo += board.splitOnFirstUnknown()
     }
     error("solution not found")
