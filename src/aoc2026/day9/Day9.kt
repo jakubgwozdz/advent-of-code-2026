@@ -41,35 +41,23 @@ fun part1(data: String): Any {
                     val pos = Pos(r, c)
                     val above = when (board[pos.n()]) {
                         '.' -> null
-                        null -> false
-                        '#' -> false
-                        'L', 'J', '-' -> false
                         '7', 'F', '|' -> true
-                        else -> error("'${board[pos.n()]}' at ${pos.n()}")
+                        else -> false
                     }
                     val below = when (board[pos.s()]) {
-                        null -> false
-                        '#' -> false
                         '.' -> null
-                        '7', 'F', '-' -> false
                         'L', 'J', '|' -> true
-                        else -> error("'${board[pos.s()]}' at ${pos.s()}")
+                        else -> false
                     }
                     val left = when (board[pos.w()]) {
-                        null -> false
-                        '#' -> false
                         '.' -> null
-                        '7', 'J', '|' -> false
                         'L', 'F', '-' -> true
-                        else -> error("'${board[pos.w()]}' at ${pos.w()}")
+                        else -> false
                     }
                     val right = when (board[pos.e()]) {
-                        null -> false
-                        '#' -> false
                         '.' -> null
-                        'L', 'F', '|' -> false
                         '7', 'J', '-' -> true
-                        else -> error("'${board[pos.e()]}' at ${pos.e()}")
+                        else -> false
                     }
                     val new = when {
                         above == false && left == false -> 'F'
