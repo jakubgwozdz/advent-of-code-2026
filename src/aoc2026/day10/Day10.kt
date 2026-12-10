@@ -3,6 +3,7 @@ package aoc2026.day10
 import go
 import helpers.Direction
 import helpers.Pos
+import helpers.collections.PriorityQueue
 import helpers.findAll
 import helpers.move
 import provideInput
@@ -42,7 +43,7 @@ fun main() {
     val input = provideInput(event, day)
     go("part 1 ex", 48384) { part1(exampleA) }
     go("part 1", 32281804800) { part1(input) }
-    go("part 2 ex", 21*16*34) { part2(exampleA) }
+    go("part 2 ex", 21 * 16 * 34) { part2(exampleA) }
     go("part 2") { part2(input) }
 }
 
@@ -85,20 +86,41 @@ private fun solveTogether(
     ends: Set<Pos>,
     paths: Set<Pos>
 ): Int {
-    val visited = mutableSetOf<List<Pos>>()
-    val toGo = mutableListOf(starts to 1)
+    val distances = distances(ends, paths)
+    fun List<Pos>.distance() = maxOf { distances[it]!! }
+
+    val visited = mutableMapOf<List<Pos>, Int>()
+    val toGo =
+        PriorityQueue<Pair<Pair<List<Pos>, Int>, Int>>(compareBy { it.first.second + it.second })
+            .apply { add(starts to starts.distance() to 1) }
+    var result = Int.MAX_VALUE
     while (toGo.isNotEmpty()) {
-        val [curr, count] = toGo.removeFirst()
-        Direction.entries.forEach { d ->
-            val next = curr.map { it.move(d).takeIf { it in paths } ?: it }
-            if (next.all { it in ends }) return count
-            else if (next !in visited) {
-                visited += next
-                toGo += next to count + 1
+        val [curr0, count] = toGo.removeFirst()
+        val [curr, _] = curr0
+        if (count < result) Direction.entries.forEach { d ->
+            val next = curr.map { it.move(d).takeIf { it in paths } ?: it }.distinct()
+            if (next.all { it in ends }) result = result.coerceAtMost(count).also {
+                toGo.removeIf { it.first.second + it.second > count }
+            }
+            else if ((visited[next] ?: Int.MAX_VALUE) > count) {
+                visited[next] = count
+                toGo.add(next to next.distance() to count + 1)
             }
         }
     }
-
-    error("not found")
+    return result
 }
 
+fun distances(ends: Set<Pos>, paths: Set<Pos>): Map<Pos, Int> = buildMap {
+    var d = 0
+    var curr = ends
+    while (curr.isNotEmpty()) {
+        curr.forEach { this[it] = this[it]?.coerceAtMost(d) ?: d }
+        curr = buildSet {
+            Direction.entries.forEach { d ->
+                addAll(curr.mapNotNull { it.move(d).takeIf { it in paths && it !in this@buildMap } })
+            }
+        }
+        d++
+    }
+}

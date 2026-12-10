@@ -12,6 +12,8 @@ class PriorityQueue<E : Any>(val comparator: Comparator<E>, vararg initial: E) {
         return backingList.removeAt(0)
     }
 
+    fun removeIf(filter: (E) -> Boolean) = backingList.removeIf(filter)
+
     fun add(e: E) {
         val index = backingList.binarySearch(e, comparator).let {
             if (it < 0) -it - 1 else it
