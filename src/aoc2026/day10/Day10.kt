@@ -93,22 +93,20 @@ private fun solveTogether(
     val toGo =
         PriorityQueue<Pair<Pair<List<Pos>, Int>, Int>>(compareBy { it.first.second + it.second })
             .apply { add(starts to starts.distance() to 1) }
-    var result = Int.MAX_VALUE
     while (toGo.isNotEmpty()) {
         val [curr0, count] = toGo.removeFirst()
         val [curr, _] = curr0
-        if (count < result) Direction.entries.forEach { d ->
-            val next = curr.map { it.move(d).takeIf { it in paths } ?: it }.distinct()
-            if (next.all { it in ends }) result = result.coerceAtMost(count).also {
-                toGo.removeIf { it.first.second + it.second > count }
-            }
-            else if ((visited[next] ?: Int.MAX_VALUE) > count) {
+        Direction.entries.forEach { d ->
+            val next = curr.map { it.move(d).takeIf { it in paths } ?: it }
+            if (next.all { it in ends }) return count
+            else if (next != curr && (visited[next] ?: Int.MAX_VALUE) > count) {
+                val distance = next.distance()
                 visited[next] = count
-                toGo.add(next to next.distance() to count + 1)
+                toGo.add(next to distance to count + 1)
             }
         }
     }
-    return result
+    error("not found")
 }
 
 fun distances(ends: Set<Pos>, paths: Set<Pos>): Map<Pos, Int> = buildMap {
