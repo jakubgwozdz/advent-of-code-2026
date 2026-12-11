@@ -2,7 +2,6 @@ package aoc2026.day11
 
 import debug
 import go
-import logged
 import provideInput
 import yearAndDayFromPackage
 
@@ -70,33 +69,19 @@ fun part2(data: String): Any = data.reader().readLines()
                     }
                 }
             }
-            buildList {
-                if (gtThreshold != null) {
-                    listOf(r1.first, r1.last, r0.first, r0.last, gtThreshold, gtThreshold + 1)
-                        .sorted().zipWithNext().forEach { [a, b] ->
-                            if (op(a) in r0) add(a..a)
-                            if (a < b && (op(b) in r0)) add(b..b)
-                            if (a + 1 < b && (op(a + 1) in r0)) add(a + 1..<b)
-                        }
-                } else if (ltThreshold != null) {
-                    listOf(r1.first, r1.last, r0.first, r0.last, ltThreshold - 1, ltThreshold)
-                        .sorted().zipWithNext().forEach { [a, b] ->
-                            if (op(a) in r0) add(a..a)
-                            if (a < b && (op(b) in r0)) add(b..b)
-                            if (a + 1 < b && (op(a + 1) in r0)) add(a + 1..<b)
-                        }
-                } else add(r1)
-            }
+            if (gtThreshold != null) {
+                rangesOp(listOf(r1.first, r1.last, r0.first, r0.last, gtThreshold, gtThreshold + 1))
+            } else if (ltThreshold != null) {
+                rangesOp(listOf(r1.first, r1.last, r0.first, r0.last, ltThreshold - 1, ltThreshold))
+            } else listOf(r1)
         }
+
         var result = buildList {
-            nextAcc.forEach {
-                addAll(reverseOp(it).logged("$it"))
-            }
+            nextAcc.forEach { addAll(reverseOp(it)) }
         }.sortedBy { it.first }
-        // compact
+// compact
         var done = false
         while (!done && result.size > 1) {
-            println("compacting $result")
             done = true
             result = buildList {
                 add(result.first())
@@ -113,8 +98,6 @@ fun part2(data: String): Any = data.reader().readLines()
         }
         result
     }
-//    .sorted()
-//    .onEach { println("$it -> ${solve( data,it)}") }
     .sumOf { it.last - it.first + 1 }
 
 private fun plusOffset(line: String): Long = line.substringAfter("+ ").substringBefore(' ').toLong()
