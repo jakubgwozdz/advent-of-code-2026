@@ -58,6 +58,11 @@ data class Equation(val coeffs: Map<String, Int>, val rhs: Pos) {
         check(rhs.col % other == 0)
         return Equation(coeffs.mapValues { [_, v] -> v / other }, rhs / other)
     }
+
+    fun normalized(): Equation {
+        val gcd = coeffs.values.fold(gcd(rhs.row, rhs.col)) { a, b -> gcd(a, b) }
+        return this / gcd
+    }
 }
 
 fun List<Equation>.findSolution(item: String) =
@@ -86,10 +91,7 @@ fun List<Equation>.reduceEquations(item: String): List<Equation> {
             result -= eqs
             val coeff0 = eqs[0].coeffs[id]!!
             val coeff1 = eqs[1].coeffs[id]!!
-            val new = (eqs[0] * coeff1 + eqs[1] * -coeff0).let {
-                val gcd = it.coeffs.values.fold(gcd(it.rhs.row, it.rhs.col)) { a, b -> gcd(a, b) }
-                it / gcd
-            }
+            val new = (eqs[0] * coeff1 + eqs[1] * -coeff0).normalized()
             result += new
             ids -= id
             done = false
