@@ -3,11 +3,12 @@ package aoc2026.day7
 import go
 import helpers.Pos
 import helpers.col
-import helpers.minus
+import helpers.collections.increment
+import helpers.div
+import helpers.gcd
 import helpers.plus
 import helpers.row
-import helpers.unaryMinus
-import logged
+import helpers.times
 import provideInput
 import yearAndDayFromPackage
 
@@ -27,184 +28,127 @@ fun main() {
     val input = provideInput(event, day)
     go("part 1 ex", "10185,13797") { part1(exampleA) }
     go("part 1", "14478,11722") { part1(input) }
-    go("part 2") { part2(input) }
+    go("part 2", "15654,19830") { part2(input) }
 }
 
-sealed interface Node {
-    data class At(val pos: Pos) : Node {
-        override fun needs(): List<String> = emptyList()
-        override fun calculate(graph: Map<String, Node>): Pos = pos
+fun part1(data: String) = parseAsLinearSystem(data.reader().readLines())
+    .solve("SHOVEL")
+
+fun part2(data: String) = parseAsLinearSystem(data.reader().readLines())
+    .solve("X")
+
+data class Equation(val coeffs: Map<String, Int>, val rhs: Pos) {
+
+    operator fun plus(other: Equation): Equation {
+        val newCoeffs = buildMap {
+            putAll(coeffs)
+            other.coeffs.forEach { [id, coeff] -> this[id] = (this[id] ?: 0) + coeff }
+        }.filterValues { it != 0 }
+        return Equation(newCoeffs, rhs + other.rhs)
     }
 
-    data class From(val node: String, val offset: Pos) : Node {
-        private var cached: Pos? = null
-        override fun needs(): List<String> = listOf(node)
-        override fun calculate(graph: Map<String, Node>): Pos = cached
-            ?: ((graph[node] ?: error("no $node")).calculate(graph) + offset).also { cached = it }
+    operator fun times(other: Int): Equation {
+        val newCoeffs = coeffs.mapValues { [_, v] -> v * other }
+        return Equation(newCoeffs, rhs * other)
     }
 
-    data class Between(val nodeA: String, val nodeB: String) : Node {
-        private var cached: Pos? = null
-        override fun needs(): List<String> = listOf(nodeA, nodeB)
-        override fun calculate(graph: Map<String, Node>): Pos {
-            cached?.let { return it }
-            val [rA, cA] = (graph[nodeA] ?: error("no $nodeA")).calculate(graph)
-            val [rB, cB] = (graph[nodeB] ?: error("no $nodeB")).calculate(graph)
-            return Pos((rA + rB) / 2, (cA + cB) / 2).also { cached = it }
-        }
+    operator fun div(other: Int): Equation {
+        check(coeffs.values.all { it % other == 0 })
+        check(rhs.row % other == 0)
+        check(rhs.col % other == 0)
+        return Equation(coeffs.mapValues { [_, v] -> v / other }, rhs / other)
     }
-
-    fun needs(): List<String>
-    fun calculate(graph: Map<String, Node>): Pos
 }
 
-fun part1(data: String) = Graph(data.reader().readLines()).solve("SHOVEL")
-fun part2(data: String) = Graph(data.reader().readLines()).solve("X")
+fun List<Equation>.findSolution(item: String) =
+    firstOrNull { [coeffs, _] -> coeffs.keys.singleOrNull() == item }
+        ?.let { (coeffs, rhs) ->
+            val coeff = coeffs.values.single()
+            rhs / coeff
+        }
 
-private class Graph(instructions: List<String>) {
-    val known = mutableMapOf<String, Pos>()
+fun List<Equation>.solve(item: String): Pos = pruneIrrelevant(item)
+    .reduceEquations(item)
+    .findSolution(item)
+    ?: error("no solution")
 
-    val offsetRules = mutableListOf<Triple<String, Pos, String>>()
-    val midpointRules = mutableListOf<Triple<String, String, String>>()
-
-    override fun toString(): String {
-        return "known: ${known.size}; midpoint rules: ${midpointRules.size}; offset rules: ${offsetRules.size}"
-    }
-
-    init {
-        instructions.forEach { line ->
-            val [id, where] = line.split(" is ")
-            if (where.startsWith("at ")) {
-                val [r, c] = where.substringAfter("at ").split(",")
-                known[id] = Pos(r.toInt(), c.toInt())
-            } else if (where.startsWith("between ")) {
-                val [a, b] = where.substringAfter("between ").split(" and ")
-                midpointRules.add(Triple(a, id, b))
-                midpointRules.add(Triple(b, id, a))
-            } else if (where.contains(" from ")) {
-                val [offset, a] = where.split(" from ")
-                val [r, c] = offset.split(',').map { it.removePrefix("+").toInt() }
-                offsetRules.add(Triple(a, Pos(r, c), id))
-                offsetRules.add(Triple(id, Pos(-r, -c), a))
-            } else error("bad line: $line")
+fun List<Equation>.reduceEquations(item: String): List<Equation> {
+    val ids = mutableSetOf<String>()
+    forEach { ids += it.coeffs.keys }
+    val result = toMutableSet()
+    var done = false
+    while (!done) {
+        done = true
+        val id = ids.firstOrNull { id -> result.count { id in it.coeffs } == 2 && id != item }
+        if (id != null) {
+            val eqs = result.filter { id in it.coeffs }
+            check(eqs.size == 2)
+            result -= eqs
+            val coeff0 = eqs[0].coeffs[id]!!
+            val coeff1 = eqs[1].coeffs[id]!!
+            val new = (eqs[0] * coeff1 + eqs[1] * -coeff0).let {
+                val gcd = it.coeffs.values.fold(gcd(it.rhs.row, it.rhs.col)) { a, b -> gcd(a, b) }
+                it / gcd
+            }
+            result += new
+            ids -= id
+            done = false
+//            println("reducing $id:")
+//            (eqs + new).printAsMatrix()
+//            println()
         }
     }
+    return result.toList()
+}
 
-    fun solveEasy(id: String): Pos? {
-        var k = known.size
-        while (true) {
-            known[id]?.let { return it }
-            midpointRules.removeIf { [a, b, c] -> a in known && b in known && c in known }
-            midpointRules.forEach { [a, b, c] ->
-                val pA = known[a]
-                val pB = known[b]
-                val pC = known[c]
-                when {
-                    pA != null && pC != null -> known[b] = Pos((pA.row + pC.row) / 2, (pA.col + pC.col) / 2)
-                    pA != null && pB != null -> known[c] = pB + (pB - pA)
-                    pB != null && pC != null -> known[a] = pB + (pB - pC)
-                }
-            }
-            offsetRules.removeIf { [a, _, b] -> a in known && b in known }
-            offsetRules.forEach { [a, o, b] ->
-                val pA = known[a]
-                val pB = known[b]
-                when {
-                    pA != null -> known[b] = pA + o
-                    pB != null -> known[a] = pB - o
-                }
-            }
-            if (k == known.size) return null
-            k = known.size
+fun List<Equation>.pruneIrrelevant(relevant: String): List<Equation> {
+    var done = false
+    var pruned = this
+    while (!done) {
+        done = true
+        val counters = mutableMapOf<String, Int>().apply { increment(relevant) }
+        pruned.forEach { [coeffs, _] ->
+            coeffs.keys.forEach { counters.increment(it) }
+        }
+        pruned = pruned.filter { [coeffs, _] ->
+            coeffs.keys.all { counters[it]!! > 1 }.also { done = done && it }
         }
     }
+    return pruned
+}
 
-    fun limitToImportant(id: String) {
-        val important = findImportant(id)
-        midpointRules.removeIf { [a, b, c] -> a !in important && b !in important && c !in important }
-        offsetRules.removeIf { [a, _, b] -> a !in important && b !in important }
-        midpointRules.removeIf { [a, b, c] -> a in known && b in known && c in known }
-        offsetRules.removeIf { [a, _, b] -> a in known && b in known }
-        known.filterKeys { it in important }.let { known.clear(); known += it }
-    }
+private fun parseAsLinearSystem(instructions: List<String>): List<Equation> = instructions.map { line ->
+    val [id, where] = line.split(" is ")
+    if (where.startsWith("at ")) {
+        val [r, c] = where.substringAfter("at ").split(",")
+        Equation(mapOf(id to 1), Pos(r.toInt(), c.toInt()))
+    } else if (where.startsWith("between ")) {
+        val [a, b] = where.substringAfter("between ").split(" and ")
+        Equation(mapOf(id to 2, a to -1, b to -1), Pos(0, 0))
+    } else if (where.contains(" from ")) {
+        val [offset, a] = where.split(" from ")
+        val [r, c] = offset.split(',').map { it.removePrefix("+").toInt() }
+        Equation(mapOf(id to 1, a to -1), Pos(r, c))
+    } else error("bad line: $line")
+}
 
-    private fun findImportant(id: String) = if (id in known) setOf(id) else buildSet {
-        val toGo = mutableSetOf(id)
-        while (toGo.isNotEmpty()) {
-            val next = toGo.first().also { toGo.remove(it) }
-            var added = false
-            midpointRules.forEach { [a, b, c] ->
-                if ((a == next || b == next || c == next) && (a !in known || b !in known || c !in known)) {
-                    if (a !in this) toGo += a
-                    if (b !in this) toGo += b
-                    if (c !in this) toGo += c
-                    added = true
-                }
-            }
-            offsetRules.forEach { [a, _, b] ->
-                if ((a == next || b == next) && (a !in known || b !in known)) {
-                    if (a !in this) toGo += a
-                    if (b !in this) toGo += b
-                    added = true
-                }
-            }
-            if (added) add(next)
+fun List<Equation>.printAsMatrix() {
+
+    val ids: Array<String> = buildSet { this@printAsMatrix.forEach { addAll(it.coeffs.keys) } }.toTypedArray()
+    val matrixA: Array<IntArray> = Array(size) { i ->
+        IntArray(ids.size) { j ->
+            this[i].coeffs[ids[j]] ?: 0
         }
     }
+    val matrixB: Array<Pos> = Array(size) { i -> this[i].rhs }
 
-    // without xcheck : known: 65; midpoint rules: 291; offset rules: 220
-
-    fun crossCheckOffsetsAndMidpoints() {
-        val new = mutableListOf<Triple<String, Pos, String>>()
-        offsetRules.forEach { [a0, o, b0] ->
-            midpointRules.removeIf { [a1, b1, c1] ->
-                if (a0 in listOf(a1, b1, c1) && b0 in listOf(a1, b1, c1)) {
-                    TODO("$a0+$o->$b0 in $a1--$b1--$c1")
-                }
-                when {
-                    a0 == a1 && b0 == b1 -> new.add(Triple(b1, o, c1))
-                    a0 == b1 && b0 == c1 -> new.add(Triple(a1, o, b1))
-                    else -> false
-                }
-            }
-        }
-        offsetRules.addAll(new.map {
-            if (it.first < it.third) it
-            else Triple(it.third, -it.second, it.first)
-        })
+    repeat(ids.maxOf { it.length }) { i ->
+        println(ids.joinToString(" ") { it.getOrElse(i) { ' ' }.toString().padStart(2) })
+    }
+    println()
+    matrixA.forEachIndexed { i, a ->
+        println("${a.joinToString(" ") { it.toString().padStart(2) }} = ${matrixB[i]}")
     }
 
-    fun crossCheckThreeMidpoints() {
-        val new = mutableListOf<Triple<String, String, String>>()
-        midpointRules.forEach { [a0, b0, c0] ->
-            midpointRules.filter { [b1, c1, _] -> b0 == b1 && c0 == c1 }.forEach { [_, _, d1] ->
-                println("$a0--$b0--$c0--$d1")
-                midpointRules.filter { [c2, d2, _] -> c0 == c2 && d1 == d2 }.forEach { [_, _, e2] ->
-                    TODO("$a0--$b0--$c0--$d1--$e2")
-                    new.add(Triple(a0, c0, e2))
-                }
-            }
-        }
-        midpointRules.addAll(new)
-    }
-
-    fun solve(id: String): Pos {
-        this.logged("initial")
-        while (true) {
-            val p = known.keys.toSet()
-            limitToImportant(id)
-            this.logged("limited")
-            crossCheckOffsetsAndMidpoints()
-            crossCheckThreeMidpoints()
-            this.logged("crossed")
-            solveEasy(id)?.let { return it }
-            this.logged(" solved")
-            check(p != known.keys) {
-//                known.forEach { [id, pos] -> debug { "$id@$pos" } }
-//                offsetRules.forEach { [a, o, b] -> debug { "$a+$o->$b" } }
-//                midpointRules.forEach { [a, b, c] -> debug { "$a--$b--$c" } }
-                "pos not found"
-            }
-        }
-    }
+    println("${ids.size} variables, $size equations")
 }

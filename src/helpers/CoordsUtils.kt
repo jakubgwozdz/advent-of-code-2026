@@ -71,5 +71,10 @@ fun Pos.manhattanDistance(other: Pos) = abs(row - other.row) + abs(col - other.c
 
 operator fun Pos.minus(other: Pos) = Pos(row - other.row, col - other.col)
 operator fun Pos.plus(other: Pos) = Pos(row + other.row, col + other.col)
+operator fun Pos.times(other: Int) = Pos(row * other, col * other)
+operator fun Pos.div(other: Int) = Pos(row / other, col / other).also {
+    check(row % other == 0)
+    check(col % other == 0)
+}
 
 operator fun Pos.unaryMinus(): Pos = Pos(-row, -col)
