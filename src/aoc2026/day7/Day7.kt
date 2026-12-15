@@ -65,17 +65,26 @@ data class Equation(val coeffs: Map<String, Int>, val rhs: Pos) {
     }
 }
 
-fun List<Equation>.findSolution(item: String) =
-    firstOrNull { [coeffs, _] -> coeffs.keys.singleOrNull() == item }
-        ?.let { (coeffs, rhs) ->
-            val coeff = coeffs.values.single()
-            rhs / coeff
-        }
-
 fun List<Equation>.solve(item: String): Pos = pruneIrrelevant(item)
     .reduceEquations(item)
     .findSolution(item)
     ?: error("no solution")
+
+fun List<Equation>.pruneIrrelevant(relevant: String): List<Equation> {
+    var done = false
+    var pruned = this
+    while (!done) {
+        done = true
+        val counters = mutableMapOf<String, Int>().apply { increment(relevant) }
+        pruned.forEach { [coeffs, _] ->
+            coeffs.keys.forEach { counters.increment(it) }
+        }
+        pruned = pruned.filter { [coeffs, _] ->
+            coeffs.keys.all { counters[it]!! > 1 }.also { done = done && it }
+        }
+    }
+    return pruned
+}
 
 fun List<Equation>.reduceEquations(item: String): List<Equation> {
     val ids = mutableSetOf<String>()
@@ -103,21 +112,10 @@ fun List<Equation>.reduceEquations(item: String): List<Equation> {
     return result.toList()
 }
 
-fun List<Equation>.pruneIrrelevant(relevant: String): List<Equation> {
-    var done = false
-    var pruned = this
-    while (!done) {
-        done = true
-        val counters = mutableMapOf<String, Int>().apply { increment(relevant) }
-        pruned.forEach { [coeffs, _] ->
-            coeffs.keys.forEach { counters.increment(it) }
-        }
-        pruned = pruned.filter { [coeffs, _] ->
-            coeffs.keys.all { counters[it]!! > 1 }.also { done = done && it }
-        }
-    }
-    return pruned
-}
+fun List<Equation>.findSolution(item: String) = firstOrNull { [coeffs, _] -> coeffs.keys.singleOrNull() == item }
+    ?.let { (coeffs, rhs) -> rhs / coeffs.values.single() }
+
+
 
 private fun parseAsLinearSystem(instructions: List<String>): List<Equation> = instructions.map { line ->
     val [id, where] = line.split(" is ")
