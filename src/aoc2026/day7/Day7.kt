@@ -6,6 +6,7 @@ import helpers.col
 import helpers.collections.increment
 import helpers.div
 import helpers.gcd
+import helpers.minus
 import helpers.plus
 import helpers.row
 import helpers.times
@@ -47,6 +48,14 @@ data class Equation(val coeffs: Map<String, Int>, val rhs: Pos) {
         return Equation(newCoeffs, rhs + other.rhs)
     }
 
+    operator fun minus(other: Equation): Equation {
+        val newCoeffs = buildMap {
+            putAll(coeffs)
+            other.coeffs.forEach { [id, coeff] -> this[id] = (this[id] ?: 0) - coeff }
+        }.filterValues { it != 0 }
+        return Equation(newCoeffs, rhs - other.rhs)
+    }
+
     operator fun times(other: Int): Equation {
         val newCoeffs = coeffs.mapValues { [_, v] -> v * other }
         return Equation(newCoeffs, rhs * other)
@@ -65,7 +74,8 @@ data class Equation(val coeffs: Map<String, Int>, val rhs: Pos) {
     }
 }
 
-fun List<Equation>.solve(item: String): Pos = pruneIrrelevant(item)
+fun List<Equation>.solve(item: String): Pos = this
+//    .pruneIrrelevant(item)
     .reduceEquations(item)
     .findSolution(item)
     ?: error("no solution")
@@ -86,35 +96,26 @@ fun List<Equation>.pruneIrrelevant(relevant: String): List<Equation> {
     return pruned
 }
 
-fun List<Equation>.reduceEquations(item: String): List<Equation> {
-    val ids = mutableSetOf<String>()
-    forEach { ids += it.coeffs.keys }
+fun List<Equation>.reduceEquations(itemToSolve: String): List<Equation> {
     val result = toMutableSet()
-    var done = false
-    while (!done) {
-        done = true
-        val id = ids.firstOrNull { id -> result.count { id in it.coeffs } == 2 && id != item }
-        if (id != null) {
-            val eqs = result.filter { id in it.coeffs }
-            check(eqs.size == 2)
-            result -= eqs
-            val coeff0 = eqs[0].coeffs[id]!!
-            val coeff1 = eqs[1].coeffs[id]!!
-            val new = (eqs[0] * coeff1 + eqs[1] * -coeff0).normalized()
-            result += new
-            ids -= id
-            done = false
-//            println("reducing $id:")
-//            (eqs + new).printAsMatrix()
-//            println()
-        }
+    val toGo = flatMap { it.coeffs.keys }.toMutableSet()
+    toGo -= itemToSolve
+    while (toGo.isNotEmpty()) {
+        val id = toGo.first()
+        val eqs = result.filter { id in it.coeffs }
+        if (eqs.size <= 2) toGo -= id
+        if (eqs.size >= 2) {
+            val [eq0, eq1] = eqs
+            if (eqs.size == 2) result -= eq0
+            result -= eq1
+            result += (eq0 * eq1.coeffs[id]!! - eq1 * eq0.coeffs[id]!!).normalized()
+        } else result -= eqs.toSet() // equations with one are irrelevant
     }
     return result.toList()
 }
 
 fun List<Equation>.findSolution(item: String) = firstOrNull { [coeffs, _] -> coeffs.keys.singleOrNull() == item }
-    ?.let { (coeffs, rhs) -> rhs / coeffs.values.single() }
-
+    ?.let { (coeffs, rhs) -> rhs / coeffs.values.single().also { check(rhs.row % it == 0 && rhs.col % it == 0) } }
 
 
 private fun parseAsLinearSystem(instructions: List<String>): List<Equation> = instructions.map { line ->
